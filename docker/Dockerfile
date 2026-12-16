@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1
 
+# Both stages start from one base, pinned by the digest of its multi-platform
+# index (Debian 13.8), so the exact package versions below stay installable.
+
 # ---- builder: resolve and install dependencies into an isolated venv ----
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
 # Pinned uv release so dependency resolution is reproducible across rebuilds.
 COPY --from=ghcr.io/astral-sh/uv:0.9.24 /uv /usr/local/bin/uv
@@ -23,7 +26,27 @@ COPY src/pyproject.toml src/uv.lock ./
 RUN uv sync --frozen --no-dev
 
 # ---- runtime: minimal image with just the venv and the application code ----
-FROM python:3.12-slim AS runtime
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+
+# Debian security fixes the pinned base does not carry yet, taken as the exact
+# fixed versions from the Debian archive (no other package is added or upgraded):
+#   CVE-2026-124851 libzstd1 1.5.7+dfsg-1+deb13u1
+#   CVE-2026-136270 libc6, libc-bin 2.41-12+deb13u6
+#   CVE-2026-107494, CVE-2026-124709 libssl3t64, openssl,
+#                   openssl-provider-legacy 3.5.10-1~deb13u1
+#   CVE-2026-150246 passwd, login.defs 1:4.17.5-0+deb13u1
+# Drop a line once the pinned base carries its fix.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends --only-upgrade \
+        libzstd1=1.5.7+dfsg-1+deb13u1 \
+        libc6=2.41-12+deb13u6 \
+        libc-bin=2.41-12+deb13u6 \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
+        passwd=1:4.17.5-0+deb13u1 \
+        login.defs=1:4.17.5-0+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # PATH puts the venv first; the two PYTHON* vars keep the container quiet and
 # stateless (no .pyc files, unbuffered stdout for predictable log capture).
