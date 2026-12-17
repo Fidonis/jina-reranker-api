@@ -119,4 +119,4 @@ MIT — see [`LICENSE`](LICENSE).
 
 Third-party dependency licenses are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) (auto-generated on every push to `main`).
 
-"Fidonis" and "jina-reranker-api" are trademarks of Fidonis GmbH (in Gründung) — see [`TRADEMARK.md`](TRADEMARK.md).
+"Fidonis" and "jina-reranker-api" are trademarks of Fidonis GmbH — see [`TRADEMARK.md`](TRADEMARK.md).
